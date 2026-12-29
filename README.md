@@ -35,6 +35,7 @@ streamlit run main.py
 ```text
 main.py                # interface e visualização
 analysis.py            # limpeza, validação, filtros e resumo
+smoke_live.py          # validação da fonte pública e interface Streamlit
 tests/test_analysis.py # testes com dados sintéticos
 requirements.txt       # dependências
 ```
@@ -53,11 +54,15 @@ Valores ausentes são mantidos e revisões negativas são preservadas. Para novo
 
 O projeto é descritivo e educacional, não uma ferramenta oficial de saúde pública. Notificações podem sofrer atrasos, revisões e diferenças de cobertura. Datas de atualização dependem da fonte.
 
-## Validação e pendências
+## Validação reproduzível
 
-- [x] Testes da limpeza, conflitos, esquema, filtros e regras de agregação com amostras sintéticas.
-- [ ] Executar a interface contra a base pública atual e conferir a cobertura.
-- [ ] Registrar versão/data de extração e amostra da fonte para reprodução.
-- [ ] Publicar demonstração e captura após validar a interface.
+[Execução aprovada no GitHub Actions](https://github.com/EmanoelBusson/analise-dados-covid19/actions/runs/52583372270), em 29/12/2026:
+
+- Cinco testes de unidade aprovados.
+- CSV público extraído às 18:14:54 UTC: 29.724 linhas válidas, 27 UFs, período de 25/02/2020 a 18/03/2023.
+- SHA-256 do CSV: `53e1113af720c6ca160dded4b53151b07bb2ddef91b3b07b4833a1be13c40c6c`.
+- AppTest verificou indicadores, resumo e filtro vazio sem exceções, usando a mesma cópia da fonte. Não constitui inspeção visual em navegador nem publicação do app.
+
+Reproduza com `python smoke_live.py` após instalar as dependências. O CSV não é republicado: o script registra os dados de proveniência da extração e usa um arquivo temporário. O dashboard aceita a variável `COVID_DATA_SOURCE` para reprodução com uma cópia local da mesma fonte.
 
 A melhoria técnica de portfólio foi desenvolvida com assistência de IA; é recomendável revisar e executar o código para dominar a metodologia.
