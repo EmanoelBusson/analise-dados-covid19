@@ -1,9 +1,11 @@
+import os
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 from analysis import prepare, select_period, summarize, METRICS, DAILY
 
-SOURCE = "https://raw.githubusercontent.com/wcota/covid19br/master/cases-brazil-states.csv"
+SOURCE_URL = "https://raw.githubusercontent.com/wcota/covid19br/master/cases-brazil-states.csv"
+SOURCE = os.environ.get("COVID_DATA_SOURCE", SOURCE_URL)
 st.set_page_config(page_title="COVID-19 Brasil | Análise de dados", page_icon="📊", layout="wide")
 
 @st.cache_data(ttl=3600, show_spinner="Carregando base pública...")
@@ -70,5 +72,7 @@ with st.expander("Qualidade dos dados e metodologia"):
              "Valores negativos podem refletir revisões de notificação.")
     st.write("Totais diários somam somente registros observados; não extrapolam lacunas. "
              "Indicadores acumulados usam a última observação disponível.")
+if SOURCE != SOURCE_URL:
+    st.caption("Modo reprodução: arquivo de origem local configurado para esta execução.")
 st.caption("Fonte: [wcota/covid19br](https://github.com/wcota/covid19br). "
            "A cobertura depende da fonte. Este projeto não é uma ferramenta oficial de vigilância.")
