@@ -1,47 +1,63 @@
-# 📊 Análise de Dados COVID-19 | Brasil
+# Análise de dados COVID-19 | Brasil
 
-Dashboard interativo desenvolvido com **Python, pandas, Plotly e Streamlit** para explorar séries temporais de casos e óbitos por estado brasileiro.
+Dashboard exploratório em **Python, pandas, Plotly e Streamlit** para investigar séries temporais de casos e óbitos nas 27 unidades federativas.
 
-## 🎯 Objetivo analítico
+## Perguntas de análise
 
-Facilitar a consulta visual de indicadores epidemiológicos disponibilizados em uma base pública. Este é um projeto de estudo e portfólio, **não uma fonte oficial para decisões de saúde pública**.
+- Como variam os registros diários de casos e óbitos?
+- Como evoluem os indicadores acumulados por 100 mil habitantes?
+- Quais diferenças aparecem entre as UFs selecionadas, e qual é a cobertura do recorte?
 
-## 🔎 Perguntas que o projeto ajuda a explorar
+## Demonstração e funcionalidades
 
-- Como evoluíram os novos casos e óbitos ao longo do tempo em uma unidade federativa?
-- Como se comportam os indicadores por 100 mil habitantes?
-- Quais tendências e oscilações aparecem ao selecionar um estado e um indicador?
+- Comparação de uma ou mais UFs e de um indicador por vez.
+- Filtro por período, gráficos interativos e tabela de resumo.
+- Indicadores de cobertura: UFs, observações válidas e dias do intervalo.
+- Exportação do recorte em CSV para exploração adicional (Excel/Power BI).
+- Auditoria de registros excluídos, duplicatas, métricas ausentes e revisões negativas.
+- Validação do esquema e detecção de conflitos de granularidade UF/data.
 
-## 🧰 Tecnologias
+## Como executar
 
-- Python e pandas: importação, seleção e manipulação de dados;
-- Plotly: gráficos de série temporal;
-- Streamlit: interface, filtros e exploração visual.
-
-## ▶️ Execução local
-
-Requisitos: Python 3.10+ e conexão à internet para carregar a base pública.
+Requisitos: Python 3.10 ou 3.11 recomendado para as dependências atuais e conexão à internet para a base remota.
 
 ```bash
 git clone https://github.com/EmanoelBusson/analise-dados-covid19.git
 cd analise-dados-covid19
+python -m venv .venv
+# Ative o ambiente: Windows .venv\Scripts\activate | Linux/macOS source .venv/bin/activate
 python -m pip install -r requirements.txt
 streamlit run main.py
 ```
 
-## 📂 Arquivos
+## Organização
 
-- `main.py`: leitura da fonte, filtros e dashboard.
-- `requirements.txt`: bibliotecas necessárias.
+```text
+main.py                # interface e visualização
+analysis.py            # limpeza, validação, filtros e resumo
+tests/test_analysis.py # testes com dados sintéticos
+requirements.txt       # dependências
+```
 
-## 📚 Fonte e limitações
+Execute:
 
-Base pública mantida por [wcota/covid19br](https://github.com/wcota/covid19br), consumida via CSV remoto. A disponibilidade, cobertura temporal, revisões e qualidade da base dependem da fonte externa. Gráficos descritivos não demonstram causalidade, e a comparação de valores absolutos entre estados exige considerar diferenças populacionais.
+```bash
+python -m unittest discover -s tests -v
+```
 
-## ✅ Próximos aprimoramentos
+## Metodologia
 
-- [ ] Salvar amostra versionada e registrar data de extração para reprodução.
-- [ ] Validar tipos, datas, ausências e duplicidades.
-- [ ] Incluir análise comparativa entre estados e resumo de resultados.
-- [ ] Adicionar testes e imagem do dashboard.
-- [ ] Publicar demonstração, após testar a execução.
+A fonte é o CSV público [wcota/covid19br](https://github.com/wcota/covid19br). Cada linha analisada tem granularidade de UF e data. Datas inválidas e agregados fora das 27 UFs são excluídos; duplicatas exatas das colunas analisadas são eliminadas. Conflitos na chave UF/data interrompem a análise em vez de produzir resultados ambíguos.
+
+Valores ausentes são mantidos e revisões negativas são preservadas. Para novos casos/óbitos, o resumo soma apenas os registros observados; para métricas acumuladas por 100 mil habitantes, usa a última observação disponível e mostra sua data. Não são calculados totais populacionais a partir de taxas acumuladas.
+
+O projeto é descritivo e educacional, não uma ferramenta oficial de saúde pública. Notificações podem sofrer atrasos, revisões e diferenças de cobertura. Datas de atualização dependem da fonte.
+
+## Validação e pendências
+
+- [x] Testes da limpeza, conflitos, esquema, filtros e regras de agregação com amostras sintéticas.
+- [ ] Executar a interface contra a base pública atual e conferir a cobertura.
+- [ ] Registrar versão/data de extração e amostra da fonte para reprodução.
+- [ ] Publicar demonstração e captura após validar a interface.
+
+A melhoria técnica de portfólio foi desenvolvida com assistência de IA; é recomendável revisar e executar o código para dominar a metodologia.

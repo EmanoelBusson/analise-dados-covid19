@@ -1,31 +1,74 @@
 import pandas as pd
-import plotly.express as px  # Changed this line
+import plotly.express as px
 import streamlit as st
+from analysis import prepare, select_period, summarize, METRICS, DAILY
 
-# LENDO O DATASET
-df = pd.read_csv('https://raw.githubusercontent.com/wcota/covid19br/refs/heads/master/cases-brazil-states.csv')
+SOURCE = "https://raw.githubusercontent.com/wcota/covid19br/master/cases-brazil-states.csv"
+st.set_page_config(page_title="COVID-19 Brasil | Análise de dados", page_icon="📊", layout="wide")
 
-# Melhorando nome de colunas na tabela
-df = df.rename(columns={'newDeaths': 'Novos óbitos', 'newCases': 'Novos casos', 'deaths_per_100k_inhabitants': 'Óbitos por 100 mil habitantes', 'totalCases_per_100k_inhabitants': 'Casos por 100 mil habitantes'})
+@st.cache_data(ttl=3600, show_spinner="Carregando base pública...")
+def load_data():
+    return prepare(pd.read_csv(SOURCE))
 
-# Seleção do Estado
-estados = list(df['state'].unique())
-state = st.sidebar.selectbox('Qual estado?', estados)
+st.title("COVID-19 no Brasil")
+st.caption("Projeto exploratório de portfólio | Séries temporais por unidade federativa")
+st.markdown("Compare indicadores, investigue tendências e confira a cobertura dos dados.")
 
-# Seleção da coluna
-#column = 'Casos por 100 mil habitantes'
-colunas = ['Novos óbitos', 'Novos casos', 'Óbitos por 100 mil habitantes', 'Casos por 100 mil habitantes']
-column = st.sidebar.selectbox('Qual estado?', colunas)
+try:
+    data, quality = load_data()
+except Exception as exc:
+    st.error("Não foi possível carregar ou validar a base. Confira a conexão e a fonte.")
+    st.caption(str(exc))
+    st.stop()
 
-# Seleção das linhas que pertencem ao estado
-df = df[df['state'] == state]
+if data.empty:
+    st.warning("A fonte não contém registros válidos.")
+    st.stop()
 
-fig = px.line(df, x='date', y=column, title=column + ' - ' + state)
-fig.update_layout(xaxis_title='Data', yaxis_title=column.upper(), title={'x': 0.5})
+states = sorted(data["state"].unique())
+selected = st.sidebar.multiselect("Unidades federativas", states, default=["SP"] if "SP" in states else states[:1])
+metric = st.sidebar.selectbox("Indicador", list(METRICS), format_func=METRICS.get)
+first, last = data["date"].min().date(), data["date"].max().date()
+period = st.sidebar.date_input("Período", (first, last), min_value=first, max_value=last)
+if not selected or len(period) != 2:
+    st.info("Selecione pelo menos uma UF e um intervalo completo.")
+    st.stop()
 
-st.title('DADOS COVID19 - BRASIL')
-st.write('Nessa aplicação o usuário pode selecionar o estado e o tipo de informação para ser exibida.')
+filtered = select_period(data, selected, *period)
+if filtered.empty:
+    st.warning("Não há registros no recorte selecionado.")
+    st.stop()
 
-st.plotly_chart(fig, use_container_width=True)
+summary = summarize(filtered, metric)
+observed = int(filtered[metric].notna().sum())
+a, b, c = st.columns(3)
+a.metric("UFs com registros", filtered["state"].nunique())
+b.metric("Observações válidas", f"{observed:,}".replace(",", "."))
+c.metric("Dias no recorte", (period[1] - period[0]).days + 1)
 
-st.caption('Os dados foram obtidos a partir do site: https://github.com/wcota/covid19br')
+st.subheader(METRICS[metric])
+if not observed:
+    st.warning("Não há valores disponíveis para este indicador no período.")
+else:
+    fig = px.line(filtered, x="date", y=metric, color="state",
+                  labels={"date": "Data", metric: METRICS[metric], "state": "UF"},
+                  template="plotly_white")
+    fig.update_traces(connectgaps=False)
+    st.plotly_chart(fig, use_container_width=True)
+
+st.subheader("Resumo por UF")
+st.caption("Soma dos valores diários observados (não implica cobertura completa)." if metric in DAILY
+           else "Último valor acumulado disponível por UF no período; confira a data antes de comparar.")
+st.dataframe(summary, use_container_width=True, hide_index=True)
+st.download_button("Exportar dados filtrados (CSV)", filtered.to_csv(index=False).encode("utf-8-sig"),
+                   file_name="covid19_recorte.csv", mime="text/csv")
+
+with st.expander("Qualidade dos dados e metodologia"):
+    st.json(quality)
+    st.write("Datas inválidas e agregados fora das 27 UFs são excluídos. Duplicatas exatas são removidas. "
+             "Conflitos entre UF e data interrompem o processamento. Ausências não são preenchidas com zero. "
+             "Valores negativos podem refletir revisões de notificação.")
+    st.write("Totais diários somam somente registros observados; não extrapolam lacunas. "
+             "Indicadores acumulados usam a última observação disponível.")
+st.caption("Fonte: [wcota/covid19br](https://github.com/wcota/covid19br). "
+           "A cobertura depende da fonte. Este projeto não é uma ferramenta oficial de vigilância.")
